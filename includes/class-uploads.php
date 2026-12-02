@@ -38,6 +38,11 @@ class Uploads {
 		'exe', 'dll', 'bat', 'cmd', 'com', 'msi', 'scr', 'vbs', 'ps1', 'jar', 'apk',
 		'js', 'mjs', 'html', 'htm', 'xhtml', 'shtml', 'svg', 'svgz', 'xml', 'swf',
 		'htaccess', 'htpasswd', 'hta', 'ini', 'user',
+		// Archives can carry code that the checks above can't see inside, so they're refused.
+		'zip', 'rar', '7z', 'tar', 'gz', 'tgz', 'bz2', 'tbz', 'tbz2', 'xz', 'txz', 'lz', 'lzma', 'zst', 'z',
+		'cab', 'iso', 'img', 'dmg', 'arj', 'ace', 'sit', 'sitx', 'war', 'ear', 'xpi', 'crx', 'deb', 'rpm', 'pkg',
+		// Office files that can contain macros (the ordinary .docx/.xlsx/.pptx can't).
+		'docm', 'dotm', 'xlsm', 'xltm', 'xlsb', 'xlam', 'pptm', 'potm', 'ppam', 'ppsm', 'sldm',
 	);
 
 	/**

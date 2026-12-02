@@ -4,7 +4,7 @@ Tags: form, contact form, form builder, mailchimp, turnstile
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.3.2
+Stable tag: 2.3.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,6 +118,9 @@ Yes. Forms submit normally when JavaScript isn't available, and conditional logi
 
 == Changelog ==
 
+= 2.3.3 =
+* Security: file uploads no longer accept archives (zip, rar, 7z, tar, gz and similar), whose contents can't be checked for code, or macro-enabled Office files (docm, xlsm, pptm and similar). Fields that allowed them now refuse them; ordinary documents, spreadsheets, PDFs and images are unaffected.
+
 = 2.3.2 =
 * Changed: uploaded files always stay in the uploads directory (`wp-content/uploads/launch-interactive-forms/`, located with `wp_upload_dir()`). The `LIFORMS_PRIVATE_DIR` setting and the `liforms_private_dir` filter, which could move them elsewhere, are removed; the `liforms_private_folder` filter can rename the folder inside uploads. If you used `LIFORMS_PRIVATE_DIR`, move its files into that folder.
 * Changed: the Site Health check works out the folder's web address from the uploads directory only, and reports "could not check" otherwise.
@@ -198,6 +201,9 @@ Yes. Forms submit normally when JavaScript isn't available, and conditional logi
 * First release.
 
 == Upgrade Notice ==
+
+= 2.3.3 =
+Upload fields no longer accept ZIP or other archives, or macro-enabled Office files.
 
 = 2.3.2 =
 Uploads always stay in the uploads directory. If you set LIFORMS_PRIVATE_DIR, move those files into wp-content/uploads/launch-interactive-forms/.

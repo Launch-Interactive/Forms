@@ -86,7 +86,24 @@ class UploadsTest extends LF_TestCase {
 			'no extension'       => array( 'README', 'text', 'txt' ),
 			'uppercase PHP'      => array( 'SHELL.PHP', $php, 'pdf' ),
 			'null byte'          => array( "a.php\0.jpg", $php, 'jpg' ),
+			'zip'                => array( 'files.zip', "PK\x05\x06" . str_repeat( "\0", 18 ), 'zip' ),
+			'tar.gz'             => array( 'site.tar.gz', "\x1f\x8b\x08" . str_repeat( "\0", 20 ), 'gz' ),
+			'7z'                 => array( 'files.7z', "7z\xbc\xaf\x27\x1c" . str_repeat( "\0", 20 ), '7z' ),
+			'rar'                => array( 'files.rar', "Rar!\x1a\x07\x00", 'rar' ),
+			'zip as jpg'         => array( 'files.zip.jpg', $this->png_bytes(), 'jpg' ),
+			'macro document'     => array( 'invoice.docm', "PK\x03\x04", 'docm' ),
+			'macro spreadsheet'  => array( 'sheet.xlsm', "PK\x03\x04", 'xlsm' ),
 		);
+	}
+
+	public function test_archives_can_not_be_allowed_on_a_field() {
+		$this->assertSame( array( 'pdf' ), Form_Config::sanitize_file_types( 'zip, pdf, .rar, 7z, tar.gz, docm' ) );
+		$mimes = ( new ReflectionMethod( $this->uploads, 'allowed_mimes' ) );
+		$mimes->setAccessible( true );
+		foreach ( array_keys( $mimes->invoke( $this->uploads ) ) as $exts ) {
+			$this->assertEmpty( array_intersect( explode( '|', $exts ), array( 'zip', 'rar', '7z', 'gz', 'tar', 'docm', 'xlsm' ) ), $exts );
+		}
+		$this->assertContains( 'docx', Form_Config::sanitize_file_types( 'docx, xlsx, pptx' ), 'Ordinary Office files are still fine.' );
 	}
 
 	public function test_rejects_types_not_in_field_allow_list() {

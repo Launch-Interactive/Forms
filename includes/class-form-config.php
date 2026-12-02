@@ -485,7 +485,12 @@ class Form_Config {
 		$clean = array();
 		foreach ( (array) $types as $type ) {
 			$type = strtolower( trim( (string) $type, " .\t\n\r" ) );
-			$type = preg_replace( '/[^a-z0-9]/', '', $type );
+			// A compound type such as "tar.gz" is refused if any part of it is blocked.
+			$parts = array_filter( explode( '.', $type ), 'strlen' );
+			if ( array_intersect( $parts, Uploads::BLOCKED_EXTENSIONS ) ) {
+				continue;
+			}
+			$type = preg_replace( '/[^a-z0-9]/', '', (string) end( $parts ) );
 			if ( '' === $type || in_array( $type, Uploads::BLOCKED_EXTENSIONS, true ) || in_array( $type, $clean, true ) ) {
 				continue;
 			}

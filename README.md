@@ -28,7 +28,7 @@ A lightweight WordPress form builder that outputs minimal, semantic HTML and tak
 ## Upload security
 
 - Each field has its own extension allow-list, which is intersected with WordPress' allowed MIME types. The file content must match its extension (`wp_check_filetype_and_ext`).
-- Executable and script types (php, phtml, phar, html, svg, js, exe, and so on) are always blocked, in **any** part of the name, so `shell.php.jpg` is rejected.
+- Executable and script types (php, phtml, phar, html, svg, js, exe, and so on), archives (zip, rar, 7z, tar, gz and the like, since their contents can't be inspected) and macro-enabled Office files (docm, xlsm, pptm…) are always blocked, in **any** part of the name, so `shell.php.jpg` and `files.zip.jpg` are rejected. A field can't be set to allow them.
 - Each field has its own size limit, capped by the server limit.
 - Files are stored in `wp-content/uploads/launch-interactive-forms/` under random 128-bit names with no extension. They never enter the media library. The folder is locked with `.htaccess` (Apache), `web.config` (IIS) and `index.php`.
 - Files can only be downloaded through a nonce-checked admin handler that requires the manage capability. They are served as `application/octet-stream` attachments with `nosniff` and a sandbox CSP.
