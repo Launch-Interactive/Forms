@@ -26,13 +26,47 @@ class RendererTest extends LF_TestCase {
 		$this->assertStringNotContainsString( 'style=', $html );
 		$this->assertStringNotContainsString( '<table', $html );
 		$this->assertStringNotContainsString( '<br', $html );
-		$this->assertStringContainsString( 'class="wp-element-button"', $html, 'Submit button should inherit theme.json button styles.' );
+		$this->assertStringContainsString( 'class="wp-element-button lif-button"', $html, 'Submit button should inherit theme.json button styles.' );
 		$this->assertStringNotContainsString( 'enctype', $html, 'enctype only needed for file uploads.' );
 
 		$x = $this->dom( $html );
 		$this->assertSame( 1, $x->query( '//form[@method="post" and @class="lif-form"]' )->length );
 		$this->assertSame( 3, $x->query( '//div[contains(@class,"lif-field ")]' )->length );
 		$this->assertSame( 'Submit', trim( $x->query( '//button[@type="submit"]' )->item( 0 )->textContent ) );
+	}
+
+	public function test_labels_and_controls_carry_classes_for_custom_styles() {
+		$form = $this->make_form(
+			array(
+				$this->field( 'text', 'name' ),
+				$this->field( 'email', 'email' ),
+				$this->field( 'textarea', 'message' ),
+				$this->field( 'select', 'topic', array( 'options' => "A\nB" ) ),
+				$this->field( 'country', 'country' ),
+				$this->field( 'radio', 'size', array( 'options' => "S\nM" ) ),
+				$this->field( 'checkbox', 'extras', array( 'options' => "X\nY" ) ),
+				$this->field( 'consent', 'agree', array( 'label' => 'I agree' ) ),
+				$this->field( 'file', 'cv' ),
+			)
+		);
+		$x = $this->dom( $this->render( $form ) );
+		foreach ( array( 'name', 'email', 'message', 'topic', 'country' ) as $name ) {
+			$this->assertSame( 'lif-input', $x->query( '//*[@name="lif[' . $name . ']"]' )->item( 0 )->getAttribute( 'class' ), $name );
+		}
+		$this->assertSame( 'lif-input lif-input--file', $x->query( '//input[@type="file"]' )->item( 0 )->getAttribute( 'class' ) );
+		$this->assertSame( 6, $x->query( '//label[@class="lif-label"]' )->length, 'Text, email, textarea, select, country and file labels.' );
+		$this->assertSame( 2, $x->query( '//legend[@class="lif-label"]' )->length, 'Radio and checkbox groups.' );
+		$this->assertSame( 5, $x->query( '//input[@class="lif-check"]' )->length, '2 radios, 2 checkboxes and the consent box.' );
+		$this->assertSame( 5, $x->query( '//label[@class="lif-choice-label"]' )->length );
+		$this->assertSame( 0, $x->query( '//div[@class="lif-hp"]//*[@class]' )->length, 'The honeypot stays unstyled.' );
+	}
+
+	public function test_field_styles_have_no_specificity_so_custom_rules_win() {
+		$css = file_get_contents( LIFORMS_DIR . 'assets/css/liforms.css' );
+		foreach ( array( 'lif-label', 'lif-input', 'lif-choice-label', 'lif-fieldset' ) as $class ) {
+			$this->assertStringContainsString( ':where(.' . $class . ')', $css, $class );
+		}
+		$this->assertStringNotContainsString( '.lif-form input', $css, 'No high-specificity element rules left.' );
 	}
 
 	public function test_fields_sit_directly_in_the_form_and_carry_their_width() {

@@ -1,7 +1,8 @@
 /*
  * Launch Interactive Forms — structural CSS only; looks come from the theme. Can be turned off under
  * Forms → Settings. Spacing: --lif-gap (between rows and side-by-side fields), 1em by
- * default. Fields stack below 480px.
+ * default. Fields stack below 480px. Field rules use :where() (no specificity), so a
+ * rule of yours on .lif-label, .lif-input, .lif-check or .lif-choice-label always wins.
  */
 /* The form is a 12-column grid; field widths span columns. */
 .lif-form {
@@ -39,20 +40,16 @@
 .lif-form .lif-message[hidden] {
 	display: none !important;
 }
-.lif-form label,
-.lif-form legend {
+:where(.lif-label) {
 	display: block;
 }
-.lif-form fieldset {
+:where(.lif-fieldset) {
 	min-width: 0;
 }
-.lif-form .lif-option label,
-.lif-form .lif-field--consent label {
+:where(.lif-choice-label) {
 	display: inline;
 }
-.lif-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
-.lif-form select,
-.lif-form textarea {
+:where(.lif-input) {
 	box-sizing: border-box;
 	width: 100%;
 	max-width: 100%;

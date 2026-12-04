@@ -76,6 +76,25 @@ skips the captcha, honeypot and rate limit, but is validated and its notificatio
 
 so a script can see which addresses each notification went to and whether the mail server accepted it, then look for the subject in those inboxes. Only send the key to the site itself: with Playwright, add the headers in a route handler for the site's own origin rather than with `setExtraHTTPHeaders`, which would also send them to Google and other third parties.
 
+## Custom styles
+
+Every part of a field has a class to target from your theme or custom CSS:
+
+| Class | On |
+| --- | --- |
+| `.lif-form` | the form |
+| `.lif-field` (+ `.lif-field--{type}`, `.lif-field--required`, `.lif-field--error`, `.lif-field--half`…) | each field's wrapper |
+| `.lif-label` | a field's label, or the legend of a radio/checkbox group |
+| `.lif-input` | text, email, URL, phone, number and date inputs, textareas and selects (file inputs also get `.lif-input--file`) |
+| `.lif-check` | checkboxes and radio buttons, including the consent box |
+| `.lif-choice-label` | the label beside a checkbox or radio button |
+| `.lif-option` | the wrapper of one checkbox/radio choice |
+| `.lif-description`, `.lif-error` | help text and error messages under a field |
+| `.lif-submit`, `.lif-button` | the submit button's wrapper and the button (which also has `wp-element-button`) |
+| `.lif-message`, `.lif-message--success`, `.lif-message--error` | the message above the form |
+
+The plugin's own rules for labels, inputs and choices use `:where()`, which has no specificity, so a plain rule such as `.lif-input { border-radius: 0; }` always wins, wherever your stylesheet loads. Layout (the grid and field widths), description/error spacing and the error colour keep a little specificity so theme defaults like paragraph margins don't disturb them; override those with `.lif-form .lif-error { … }`, or the colour with `--lif-error-color`.
+
 ## Hooks
 
 | Hook | Type | Purpose |

@@ -27,7 +27,7 @@ class ConsentLabelTest extends LF_TestCase {
 		$form = $this->consent_form();
 		$this->assertSame( self::LABEL, $form->fields[1]['label'] );
 		$html = liforms()->renderer->render( $form );
-		$this->assertMatchesRegularExpression( '#<label for="[^"]+">I agree to the <a href="\#terms">terms and conditions</a> <span class="lif-required"#', $html );
+		$this->assertMatchesRegularExpression( '#<label class="lif-choice-label" for="[^"]+">I agree to the <a href="\#terms">terms and conditions</a> <span class="lif-required"#', $html );
 	}
 
 	public function test_unsafe_html_is_removed() {

@@ -4,7 +4,7 @@ Tags: form, contact form, form builder, mailchimp, turnstile
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.3.3
+Stable tag: 2.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -84,6 +84,10 @@ If your site runs on nginx, block web access to `wp-content/uploads/launch-inter
 Open the form, go to the Settings tab and enter a **Google Analytics event** name, such as `contact_form_submit` or GA4's recommended `generate_lead`. Each successful submission then calls `gtag( 'event', 'contact_form_submit', { form_id, form_name } )`, or pushes the same event to the Google Tag Manager `dataLayer` if your site uses GTM. The plugin doesn't add Google Analytics itself, so your site needs to load it already (for example through Site Kit or your theme). To report on it, mark the event as a key event in Google Analytics, or add a Custom Event trigger in Tag Manager.
 
 
+= How do I style the forms myself? =
+
+Target the plugin's classes in your theme or under Appearance → Customize → Additional CSS: `.lif-label` (labels), `.lif-input` (text inputs, textareas, selects), `.lif-check` (checkboxes and radio buttons), `.lif-choice-label`, `.lif-description`, `.lif-error` and `.lif-button`. The plugin's own label and input rules have no specificity, so yours always win.
+
 = Why doesn't the form have its own styling? =
 
 On purpose. The plugin uses your theme's styles for inputs, labels and buttons, so forms match your site without extra CSS. A tiny structural stylesheet handles layout (side-by-side fields, error messages) and can be turned off under Forms → Settings.
@@ -117,6 +121,10 @@ Create a monitoring key under Forms → Settings → Automated testing. A script
 Yes. Forms submit normally when JavaScript isn't available, and conditional logic is still applied on the server.
 
 == Changelog ==
+
+= 2.4.0 =
+* New: classes for custom styles. Labels get `lif-label`, text inputs, textareas and selects `lif-input`, checkboxes and radio buttons `lif-check`, their labels `lif-choice-label`, and the submit button `lif-button`.
+* Changed: the plugin's label and input rules now have no specificity, so your own CSS (e.g. `.lif-input { … }`) overrides them without `!important`. Theme rules for `label`, `legend` and inputs can now apply too.
 
 = 2.3.3 =
 * Security: file uploads no longer accept archives (zip, rar, 7z, tar, gz and similar), whose contents can't be checked for code, or macro-enabled Office files (docm, xlsm, pptm and similar). Fields that allowed them now refuse them; ordinary documents, spreadsheets, PDFs and images are unaffected.
@@ -201,6 +209,9 @@ Yes. Forms submit normally when JavaScript isn't available, and conditional logi
 * First release.
 
 == Upgrade Notice ==
+
+= 2.4.0 =
+Adds lif-label, lif-input and related classes for custom styles; the plugin's own field rules are now easy to override.
 
 = 2.3.3 =
 Upload fields no longer accept ZIP or other archives, or macro-enabled Office files.

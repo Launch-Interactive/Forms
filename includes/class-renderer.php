@@ -143,7 +143,7 @@ class Renderer {
 			// Logged-out pages stay nonce-free so they can be cached.
 			$html .= '<input type="hidden" name="lif_nonce" value="' . esc_attr( wp_create_nonce( 'liforms_submit_' . $form->id ) ) . '">';
 		}
-		$html .= '<div class="lif-submit"><button type="submit" class="wp-element-button">' . esc_html( $form->settings['submit_label'] ) . '</button></div>';
+		$html .= '<div class="lif-submit"><button type="submit" class="wp-element-button lif-button">' . esc_html( $form->settings['submit_label'] ) . '</button></div>';
 		$html .= '</form>';
 
 		/**
@@ -303,6 +303,7 @@ class Renderer {
 				$opt_id = $id . '-' . $i;
 				$input  = array(
 					'type'  => $type,
+					'class' => 'lif-check',
 					'id'    => $opt_id,
 					'name'  => 'checkbox' === $type ? $name . '[]' : $name,
 					'value' => $option['value'],
@@ -314,7 +315,7 @@ class Renderer {
 					$input['required'] = true;
 				}
 				unset( $input['aria-describedby'], $input['aria-invalid'] );
-				$options .= '<div class="lif-option"><input' . self::attrs( $input ) . '> <label for="' . esc_attr( $opt_id ) . '">' . esc_html( $option['label'] ) . '</label></div>';
+				$options .= '<div class="lif-option"><input' . self::attrs( $input ) . '> <label class="lif-choice-label" for="' . esc_attr( $opt_id ) . '">' . esc_html( $option['label'] ) . '</label></div>';
 			}
 			$fieldset_attrs = $wrapper;
 			if ( $describedby ) {
@@ -324,7 +325,7 @@ class Renderer {
 				$fieldset_attrs['disabled'] = true;
 			}
 			$fieldset_attrs['class'] .= ' lif-fieldset';
-			return '<fieldset' . self::attrs( $fieldset_attrs ) . '><legend>' . $label . '</legend>' . $options . $desc_html . $error_html . '</fieldset>';
+			return '<fieldset' . self::attrs( $fieldset_attrs ) . '><legend class="lif-label">' . $label . '</legend>' . $options . $desc_html . $error_html . '</fieldset>';
 		}
 
 		$input = array(
@@ -340,14 +341,16 @@ class Renderer {
 
 		if ( 'consent' === $type ) {
 			$input['type']  = 'checkbox';
+			$input['class'] = 'lif-check';
 			$input['value'] = '1';
 			if ( '' !== (string) ( is_array( $value ) ? '' : $value ) && '0' !== (string) $value ) {
 				$input['checked'] = true;
 			}
-			return '<div' . self::attrs( $wrapper ) . '><input' . self::attrs( $input ) . '> <label for="' . esc_attr( $id ) . '">' . $label . '</label>' . $desc_html . $error_html . '</div>';
+			return '<div' . self::attrs( $wrapper ) . '><input' . self::attrs( $input ) . '> <label class="lif-choice-label" for="' . esc_attr( $id ) . '">' . $label . '</label>' . $desc_html . $error_html . '</div>';
 		}
 
-		$label_html = '<label for="' . esc_attr( $id ) . '">' . $label . '</label>';
+		$label_html     = '<label class="lif-label" for="' . esc_attr( $id ) . '">' . $label . '</label>';
+		$input['class'] = 'file' === $type ? 'lif-input lif-input--file' : 'lif-input';
 
 		switch ( $type ) {
 			case 'textarea':
