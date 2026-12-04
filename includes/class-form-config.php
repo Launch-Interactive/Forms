@@ -49,6 +49,9 @@ class Form_Config {
 		'i'      => array(),
 	);
 
+	/** Most files one upload field can take (PHP's default max_file_uploads is 20). */
+	const MAX_FILES = 20;
+
 	const DEFAULT_FILE_TYPES = array( 'jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'doc', 'docx', 'txt' );
 
 	/**
@@ -312,6 +315,9 @@ class Form_Config {
 			$field['allowed_types'] = self::sanitize_file_types( $raw['allowed_types'] ?? self::DEFAULT_FILE_TYPES );
 			$size                   = isset( $raw['max_size'] ) ? (float) $raw['max_size'] : 5;
 			$field['max_size']      = $size > 0 ? min( $size, 1024 ) : 5;
+			$field['multiple']      = self::bool( $raw['multiple'] ?? false );
+			// PHP accepts at most 20 files per request by default (max_file_uploads).
+			$field['max_files'] = max( 2, min( self::MAX_FILES, (int) ( $raw['max_files'] ?? 5 ) ) );
 		}
 		if ( 'content' === $type ) {
 			$field['content']  = wp_kses_post( (string) ( $raw['content'] ?? '' ) );

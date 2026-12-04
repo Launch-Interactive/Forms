@@ -90,10 +90,11 @@ class Uploads {
 	}
 
 	/**
-	 * Convert PHP's $_FILES['lif'] structure into name => single-file array.
+	 * Convert PHP's $_FILES['lif'] structure into field name => file. A field that allows several
+	 * files (name="lif[field][]") gives a list of files instead.
 	 *
 	 * @param mixed $files $_FILES['lif'] (or similar).
-	 * @return array<string,array{name:string,type:string,tmp_name:string,error:int,size:int}>
+	 * @return array<string,array> File arrays {name,type,tmp_name,error,size}, or lists of them.
 	 */
 	public static function normalize_files( $files ) {
 		$out = array();
@@ -102,7 +103,21 @@ class Uploads {
 		}
 		foreach ( $files['name'] as $field => $name ) {
 			if ( is_array( $name ) ) {
-				continue; // Only single-file inputs are supported.
+				$list = array();
+				foreach ( $name as $key => $one ) {
+					if ( is_array( $one ) ) {
+						continue; // Deeper nesting isn't something the form sends.
+					}
+					$list[] = array(
+						'name'     => (string) $one,
+						'type'     => (string) ( $files['type'][ $field ][ $key ] ?? '' ),
+						'tmp_name' => (string) ( $files['tmp_name'][ $field ][ $key ] ?? '' ),
+						'error'    => (int) ( $files['error'][ $field ][ $key ] ?? UPLOAD_ERR_NO_FILE ),
+						'size'     => (int) ( $files['size'][ $field ][ $key ] ?? 0 ),
+					);
+				}
+				$out[ (string) $field ] = $list;
+				continue;
 			}
 			$out[ (string) $field ] = array(
 				'name'     => (string) $name,
@@ -116,7 +131,40 @@ class Uploads {
 	}
 
 	/**
-	 * Whether a file entry represents an actual upload attempt.
+	 * The files actually chosen for a field, as a list (one file or several).
+	 *
+	 * @param mixed $files A field's entry from normalize_files().
+	 * @return array[]
+	 */
+	public static function provided_list( $files ) {
+		$list = is_array( $files ) && isset( $files['name'] ) ? array( $files ) : ( is_array( $files ) ? $files : array() );
+		return array_values( array_filter( $list, array( self::class, 'was_provided' ) ) );
+	}
+
+	/**
+	 * Stored file records in a submission entry's value: a single-file field stores one record,
+	 * a multiple-file field a list of them.
+	 *
+	 * @param mixed $value Entry value.
+	 * @return array[] Records {file, name, ...}.
+	 */
+	public static function records( $value ) {
+		if ( ! is_array( $value ) ) {
+			return array();
+		}
+		$list = isset( $value['file'] ) ? array( $value ) : $value;
+		return array_values(
+			array_filter(
+				$list,
+				static function ( $r ) {
+					return is_array( $r ) && ! empty( $r['file'] ) && is_string( $r['file'] );
+				}
+			)
+		);
+	}
+
+	/**
+	 * Whether a single file entry represents an actual upload attempt.
 	 *
 	 * @param array|null $file File entry.
 	 * @return bool

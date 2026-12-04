@@ -2,3 +2,4 @@
 /node_modules/
 /.wp-tests/
 .phpunit.result.cache
+/.dev-site/

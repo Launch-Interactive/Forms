@@ -1,10 +1,5 @@
-/*
- * Launch Interactive Forms — structural CSS only; looks come from the theme. Can be turned off under
- * Forms → Settings. Spacing: --lif-gap (between rows and side-by-side fields), 1em by
- * default. Fields stack below 480px. Field rules use :where() (no specificity), so a
- * rule of yours on .lif-label, .lif-input, .lif-check or .lif-choice-label always wins.
- */
-/* The form is a 12-column grid; field widths span columns. */
+/* Launch Interactive Forms: structural CSS only (Forms → Settings can turn it off). 12-column
+ * grid, --lif-gap spacing; :where() rules have no specificity, so your own rules win. */
 .lif-form {
 	display: grid;
 	grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -61,7 +56,35 @@
 .lif-form .lif-error {
 	color: var(--lif-error-color, #b32d2e);
 }
-/* Honeypot: off-screen, not display:none (some bots skip hidden inputs). */
+:where(.lif-dropzone) {
+	padding: 2em;
+	border: 2px dashed;
+}
+:where(.lif-dropzone.is-dragover) {
+	border-style: solid;
+}
+:where(.lif-dropzone__hint, .lif-dropzone__status, .lif-files) {
+	margin: 0.5em 0 0;
+	padding: 0;
+	list-style: none;
+}
+.lif-form .lif-input--hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.lif-form .lif-file__remove {
+	padding: 0 0.3em;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+/* Honeypot: off-screen, not display:none. */
 .lif-hp {
 	position: absolute !important;
 	left: -9999px !important;

@@ -236,7 +236,7 @@ class Notifications {
 	public static function entry_text( array $entry ) {
 		$value = $entry['value'];
 		if ( 'file' === $entry['type'] ) {
-			return is_array( $value ) && isset( $value['name'] ) ? $value['name'] : '';
+			return implode( ', ', wp_list_pluck( Uploads::records( $value ), 'name' ) );
 		}
 		if ( 'consent' === $entry['type'] ) {
 			return '' !== (string) $value ? __( 'Yes', 'launch-interactive-forms' ) : __( 'No', 'launch-interactive-forms' );
@@ -273,24 +273,28 @@ class Notifications {
 		// private upload folder (denied to the web) and are deleted as soon as the email is sent.
 		$dir = $this->uploads->get_dir() . 'mail-' . bin2hex( random_bytes( 16 ) ) . '/';
 		foreach ( $entries as $entry ) {
-			if ( 'file' !== $entry['type'] || empty( $entry['value']['file'] ) ) {
+			if ( 'file' !== $entry['type'] ) {
 				continue;
 			}
-			$source = $this->uploads->path( $entry['value']['file'] );
-			if ( ! $source ) {
-				continue;
-			}
-			if ( ! is_dir( $dir ) ) {
-				wp_mkdir_p( $dir );
-				chmod( $dir, 0700 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- Owner-only: holds copies of private uploads.
-			}
-			$name = sanitize_file_name( $entry['value']['name'] );
-			$dest = $dir . ( '' !== $name ? $name : $entry['value']['file'] );
-			if ( file_exists( $dest ) ) {
-				$dest = $dir . wp_unique_filename( $dir, $name );
-			}
-			if ( copy( $source, $dest ) ) {
-				$paths[] = $dest;
+			foreach ( Uploads::records( $entry['value'] ) as $record ) {
+				$source = $this->uploads->path( $record['file'] );
+				if ( ! $source ) {
+					continue;
+				}
+				if ( ! is_dir( $dir ) ) {
+					wp_mkdir_p( $dir );
+					chmod( $dir, 0700 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- Owner-only: holds copies of private uploads.
+				}
+				$name = sanitize_file_name( (string) ( $record['name'] ?? '' ) );
+				$name = '' !== $name ? $name : $record['file'];
+				$dest = $dir . $name;
+				if ( file_exists( $dest ) ) {
+					// Two files with the same name: keep both.
+					$dest = $dir . wp_unique_filename( $dir, $name );
+				}
+				if ( copy( $source, $dest ) ) {
+					$paths[] = $dest;
+				}
 			}
 		}
 		return array( $paths, $paths ? $dir : '' );

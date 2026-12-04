@@ -332,9 +332,11 @@ class RendererTest extends LF_TestCase {
 	public function test_structural_css_is_small_and_has_no_theme_styling() {
 		$css = file_get_contents( LIFORMS_DIR . 'assets/css/liforms.css' );
 		$this->assertLessThan( 2048, strlen( $css ) );
-		foreach ( array( 'font-family', 'font-size', 'background', 'border-radius', 'box-shadow' ) as $prop ) {
+		foreach ( array( 'font-family', 'font-size', 'border-radius', 'box-shadow' ) as $prop ) {
 			$this->assertStringNotContainsString( $prop, $css );
 		}
+		// The only background rule resets a theme's button look on the file list's remove button.
+		$this->assertSame( array( 'background: none' ), preg_match_all( '/background[^;]*/', $css, $m ) ? $m[0] : array() );
 		$this->assertStringContainsString( 'gap: var(--lif-gap, 1em);', $css, 'One variable spaces rows and side-by-side fields.' );
 		$this->assertStringNotContainsString( 'row-gap', $css );
 	}

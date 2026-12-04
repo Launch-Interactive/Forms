@@ -33,7 +33,13 @@ class Validator {
 				continue;
 			}
 			if ( 'file' === $type ) {
-				$values[ $name ] = isset( $files[ $name ]['name'] ) && UPLOAD_ERR_NO_FILE !== (int) ( $files[ $name ]['error'] ?? UPLOAD_ERR_NO_FILE ) ? sanitize_file_name( (string) $files[ $name ]['name'] ) : '';
+				$names           = array_map(
+					static function ( $file ) {
+						return sanitize_file_name( (string) $file['name'] );
+					},
+					Uploads::provided_list( $files[ $name ] ?? null )
+				);
+				$values[ $name ] = implode( ', ', $names );
 				continue;
 			}
 			$multi = 'checkbox' === $type || ( 'select' === $type && ! empty( $field['multiple'] ) );

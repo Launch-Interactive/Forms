@@ -107,6 +107,8 @@
 			if ( type === 'file' ) {
 				field.allowed_types = [ 'jpg', 'jpeg', 'png', 'pdf' ];
 				field.max_size = 5;
+				field.multiple = false;
+				field.max_files = 5;
 			}
 			if ( type === 'content' ) {
 				field.label = '';
@@ -781,11 +783,33 @@
 							min: 0.1,
 							step: 0.1,
 							label: __( 'Max size (MB)', 'launch-interactive-forms' ),
+							help: field.multiple ? __( 'For each file', 'launch-interactive-forms' ) : undefined,
 							value: String( field.max_size ),
 							onChange: function ( v ) {
 								change( 'max_size', v );
 							},
-						} )
+						} ),
+						el( c.ToggleControl, {
+							__nextHasNoMarginBottom: true,
+							label: __( 'Allow several files', 'launch-interactive-forms' ),
+							checked: !! field.multiple,
+							onChange: function ( v ) {
+								change( 'multiple', v );
+							},
+						} ),
+						field.multiple &&
+							el( c.TextControl, {
+								__nextHasNoMarginBottom: true,
+								__next40pxDefaultSize: true,
+								type: 'number',
+								min: 2,
+								max: 20,
+								label: __( 'Maximum files', 'launch-interactive-forms' ),
+								value: String( field.max_files || 5 ),
+								onChange: function ( v ) {
+									change( 'max_files', v );
+								},
+							} )
 					)
 				);
 			}

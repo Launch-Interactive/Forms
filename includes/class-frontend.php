@@ -60,7 +60,19 @@ class Frontend {
 			array(
 				'restUrl' => esc_url_raw( rest_url( 'liforms/v1/forms/' ) ),
 				'i18n'    => array(
-					'error' => __( 'Something went wrong. Please try again.', 'launch-interactive-forms' ),
+					'error'      => __( 'Something went wrong. Please try again.', 'launch-interactive-forms' ),
+					'selectFile'  => __( 'Select file to upload', 'launch-interactive-forms' ),
+					'selectFiles' => __( 'Select files to upload', 'launch-interactive-forms' ),
+					'dropFile'   => __( 'Or drag a file here.', 'launch-interactive-forms' ),
+					'dropFiles'  => __( 'Or drag files here.', 'launch-interactive-forms' ),
+					/* translators: %s: file name. */
+					'remove'     => __( 'Remove %s', 'launch-interactive-forms' ),
+					/* translators: %s: file name. */
+					'notAllowed' => __( '%s isn\'t an allowed file type.', 'launch-interactive-forms' ),
+					/* translators: 1: file name, 2: size limit in MB. */
+					'tooBig'     => __( '%1$s is larger than %2$s MB.', 'launch-interactive-forms' ),
+					/* translators: %d: maximum number of files. */
+					'tooMany'    => __( 'You can upload up to %d files.', 'launch-interactive-forms' ),
 				),
 			)
 		);

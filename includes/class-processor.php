@@ -92,19 +92,32 @@ class Processor {
 			if ( 'file' !== $field['type'] || empty( $validation['visibility'][ $field['name'] ] ) ) {
 				continue;
 			}
-			$file = $files[ $field['name'] ] ?? null;
-			if ( ! Uploads::was_provided( $file ) ) {
+			$chosen = Uploads::provided_list( $files[ $field['name'] ] ?? null );
+			if ( ! $chosen ) {
 				if ( $field['required'] ) {
 					$errors[ $field['name'] ] = __( 'This field is required.', 'launch-interactive-forms' );
 				}
 				continue;
 			}
-			$check = $this->plugin->uploads->validate( $field, $file );
-			if ( is_wp_error( $check ) ) {
-				$errors[ $field['name'] ] = $check->get_error_message();
+			$limit = ! empty( $field['multiple'] ) ? (int) $field['max_files'] : 1;
+			if ( count( $chosen ) > $limit ) {
+				$errors[ $field['name'] ] = 1 === $limit
+					? __( 'Please choose one file.', 'launch-interactive-forms' )
+					/* translators: %d: maximum number of files. */
+					: sprintf( _n( 'You can upload up to %d file.', 'You can upload up to %d files.', $limit, 'launch-interactive-forms' ), $limit );
 				continue;
 			}
-			$file_fields[] = $field;
+			foreach ( $chosen as $file ) {
+				$check = $this->plugin->uploads->validate( $field, $file );
+				if ( is_wp_error( $check ) ) {
+					// With several files, say which one is wrong.
+					$errors[ $field['name'] ] = count( $chosen ) > 1
+						? sanitize_file_name( (string) $file['name'] ) . ': ' . $check->get_error_message()
+						: $check->get_error_message();
+					continue 2;
+				}
+			}
+			$file_fields[ $field['name'] ] = array( $field, $chosen );
 		}
 
 		if ( $errors ) {
@@ -117,16 +130,19 @@ class Processor {
 			return $this->remember( $form, Submission_Result::failure( __( 'Please correct the errors below.', 'launch-interactive-forms' ), $errors, $raw ) );
 		}
 
+		// Stored records by field name: one record, or a list for a field that takes several files.
 		$stored = array();
-		foreach ( $file_fields as $field ) {
-			$record = $this->plugin->uploads->store( $field, $files[ $field['name'] ] );
-			if ( is_wp_error( $record ) ) {
-				foreach ( $stored as $done ) {
-					$this->plugin->uploads->delete( $done['file'] );
+		foreach ( $file_fields as $name => list( $field, $chosen ) ) {
+			$records = array();
+			foreach ( $chosen as $file ) {
+				$record = $this->plugin->uploads->store( $field, $file );
+				if ( is_wp_error( $record ) ) {
+					$this->delete_stored( array_merge( $stored, array( $name => $records ) ) );
+					return $this->remember( $form, Submission_Result::failure( __( 'Please correct the errors below.', 'launch-interactive-forms' ), array( $name => $record->get_error_message() ), $validation['raw'] ) );
 				}
-				return $this->remember( $form, Submission_Result::failure( __( 'Please correct the errors below.', 'launch-interactive-forms' ), array( $field['name'] => $record->get_error_message() ), $validation['raw'] ) );
+				$records[] = $record;
 			}
-			$stored[ $field['name'] ] = $record;
+			$stored[ $name ] = ! empty( $field['multiple'] ) ? $records : $records[0];
 		}
 
 		$values  = $validation['values'];
@@ -176,9 +192,7 @@ class Processor {
 			$this->plugin->submissions->add_log( $submission_id, $log );
 		} else {
 			// Not storing submissions: files were only needed for email attachments.
-			foreach ( $stored as $record ) {
-				$this->plugin->uploads->delete( $record['file'] );
-			}
+			$this->delete_stored( $stored );
 		}
 
 		/**
@@ -221,9 +235,7 @@ class Processor {
 	private function monitor_run( Form $form, array $values, array $entries, array $stored, array $context ) {
 		$context['submission_id'] = 0;
 		$log                      = $this->plugin->notifications->send_all( $form, $entries, $context );
-		foreach ( $stored as $record ) {
-			$this->plugin->uploads->delete( $record['file'] );
-		}
+		$this->delete_stored( $stored );
 
 		$result           = new Submission_Result();
 		$result->success  = true;
@@ -240,6 +252,19 @@ class Processor {
 			'notifications' => $log,
 		);
 		return $this->remember( $form, $result );
+	}
+
+	/**
+	 * Delete stored uploads.
+	 *
+	 * @param array $stored Records by field name (one record or a list each).
+	 */
+	private function delete_stored( array $stored ) {
+		foreach ( $stored as $value ) {
+			foreach ( Uploads::records( $value ) as $record ) {
+				$this->plugin->uploads->delete( $record['file'] );
+			}
+		}
 	}
 
 	/**

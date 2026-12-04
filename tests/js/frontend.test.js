@@ -351,3 +351,73 @@ test( 'analytics: the event is sent on the page shown after a normal submit', ()
 	window.liforms.init( document );
 	assert.equal( calls.length, 1, 'Sent once.' );
 } );
+
+test( 'pickFiles keeps allowed files and says why others were refused', () => {
+	const { window, document } = setup();
+	const input = document.createElement( 'input' );
+	input.type = 'file';
+	input.multiple = true;
+	input.setAttribute( 'accept', '.pdf,.png' );
+	input.setAttribute( 'data-lif-max-files', '3' );
+	input.setAttribute( 'data-lif-max-size', '1' );
+	const file = ( name, size = 10, lastModified = 1 ) => new window.File( [ 'x'.repeat( size ) ], name, { lastModified } );
+
+	const a = file( 'a.pdf' );
+	const result = window.liforms.pickFiles( input, [ a ], [ file( 'b.PNG' ), file( 'evil.zip' ), file( 'huge.pdf', 2 * 1024 * 1024 ), file( 'a.pdf' ) ] );
+	assert.deepEqual( [ ...result.files ].map( ( f ) => f.name ), [ 'a.pdf', 'b.PNG' ], 'Kept the earlier file, added b, skipped the duplicate a.pdf.' );
+	assert.deepEqual( [ ...result.problems ], [ "evil.zip isn't an allowed file type.", 'huge.pdf is larger than 1 MB.' ] );
+
+	const full = window.liforms.pickFiles( input, [ file( '1.pdf', 1, 1 ), file( '2.pdf', 1, 2 ) ], [ file( '3.pdf', 1, 3 ), file( '4.pdf', 1, 4 ), file( '5.pdf', 1, 5 ) ] );
+	assert.deepEqual( [ ...full.files ].map( ( f ) => f.name ), [ '1.pdf', '2.pdf', '3.pdf' ] );
+	assert.deepEqual( [ ...full.problems ], [ 'You can upload up to 3 files.' ], 'Said once.' );
+
+	input.multiple = false;
+	const single = window.liforms.pickFiles( input, [ file( 'old.pdf' ) ], [ file( 'new.pdf', 5, 9 ) ] );
+	assert.deepEqual( [ ...single.files ].map( ( f ) => f.name ), [ 'new.pdf' ], 'A single-file field replaces its file.' );
+} );
+
+test( 'file inputs become a "Select files to upload" button that opens the picker', () => {
+	const html = `<form class="lif-form" id="lif-form-7" data-lif-form="7">
+		<div class="lif-field lif-field--file" data-lif-name="docs">
+			<label class="lif-label" for="lif-7-1-docs">Documents</label>
+			<input class="lif-input lif-input--file" type="file" id="lif-7-1-docs" name="lif[docs][]" multiple accept=".pdf" aria-describedby="lif-7-1-docs-desc">
+			<p class="lif-description" id="lif-7-1-docs-desc">Up to 3 files.</p>
+		</div>
+		<div class="lif-field lif-field--file" data-lif-name="photo">
+			<label class="lif-label" for="lif-7-1-photo">Photo</label>
+			<input class="lif-input lif-input--file" type="file" id="lif-7-1-photo" name="lif[photo]" accept=".png">
+		</div>
+		<div class="lif-submit"><button type="submit">Send</button></div>
+	</form>`;
+	const { window, document } = setup( null, {
+		html,
+		beforeInit: ( w ) => {
+			// jsdom has no DataTransfer; a stand-in is enough to set up the drop area.
+			w.DataTransfer = function () {
+				this.items = { add() {} };
+			};
+		},
+	} );
+	const input = document.getElementById( 'lif-7-1-docs' );
+	const button = document.getElementById( 'lif-7-1-docs-select' );
+	assert.ok( button, 'button added' );
+	assert.equal( button.type, 'button' );
+	assert.equal( button.textContent, 'Select files to upload' );
+	assert.equal( document.getElementById( 'lif-7-1-photo-select' ).textContent, 'Select file to upload' );
+	assert.match( button.className, /wp-element-button/ );
+	assert.equal( button.getAttribute( 'aria-labelledby' ), 'lif-7-1-docs-label lif-7-1-docs-select' );
+	assert.equal( document.getElementById( 'lif-7-1-docs-label' ).textContent, 'Documents' );
+	assert.equal( button.getAttribute( 'aria-describedby' ), 'lif-7-1-docs-desc' );
+	assert.equal( input.getAttribute( 'tabindex' ), '-1', 'Keyboard users tab to the button instead.' );
+	assert.ok( input.classList.contains( 'lif-input--hidden' ) );
+	assert.equal( input.getAttribute( 'aria-hidden' ), 'true', 'Screen readers meet the button, not a second control.' );
+	assert.equal( input.closest( '.lif-dropzone' ), button.closest( '.lif-dropzone' ) );
+
+	let opened = 0;
+	input.click = () => opened++;
+	button.click();
+	assert.equal( opened, 1, 'Clicking the button opens the file picker.' );
+
+	input.dispatchEvent( new window.Event( 'invalid' ) );
+	assert.equal( document.activeElement, button, 'A required field left empty sends focus to the button.' );
+} );

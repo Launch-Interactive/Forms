@@ -184,8 +184,10 @@ class Submissions {
 			return;
 		}
 		foreach ( $this->get_entries( $post_id ) as $entry ) {
-			if ( 'file' === $entry['type'] && ! empty( $entry['value']['file'] ) ) {
-				$this->uploads->delete( $entry['value']['file'] );
+			if ( 'file' === $entry['type'] ) {
+				foreach ( Uploads::records( $entry['value'] ) as $record ) {
+					$this->uploads->delete( $record['file'] );
+				}
 			}
 		}
 	}
@@ -226,15 +228,20 @@ class Submissions {
 			return new \WP_Error( 'liforms_not_found', __( 'Submission not found.', 'launch-interactive-forms' ), array( 'status' => 404 ) );
 		}
 		foreach ( $this->get_entries( $submission_id ) as $entry ) {
-			if ( 'file' === $entry['type'] && isset( $entry['value']['file'] ) && hash_equals( (string) $entry['value']['file'], (string) $file ) ) {
-				$path = $this->uploads->path( $entry['value']['file'] );
-				if ( ! $path ) {
-					break;
+			if ( 'file' !== $entry['type'] ) {
+				continue;
+			}
+			foreach ( Uploads::records( $entry['value'] ) as $record ) {
+				if ( hash_equals( (string) $record['file'], (string) $file ) ) {
+					$path = $this->uploads->path( $record['file'] );
+					if ( ! $path ) {
+						break 2;
+					}
+					return array(
+						'path' => $path,
+						'name' => sanitize_file_name( (string) ( $record['name'] ?? '' ) ),
+					);
 				}
-				return array(
-					'path' => $path,
-					'name' => sanitize_file_name( (string) $entry['value']['name'] ),
-				);
 			}
 		}
 		return new \WP_Error( 'liforms_not_found', __( 'File not found.', 'launch-interactive-forms' ), array( 'status' => 404 ) );
@@ -433,12 +440,15 @@ class Submissions {
 		echo '<table class="widefat striped"><tbody>';
 		foreach ( $this->get_entries( $post->ID ) as $entry ) {
 			echo '<tr><th scope="row" style="width:30%">' . esc_html( '' !== $entry['label'] ? $entry['label'] : $entry['name'] ) . '</th><td>';
-			if ( 'file' === $entry['type'] && ! empty( $entry['value']['file'] ) ) {
-				if ( $this->uploads->path( $entry['value']['file'] ) ) {
-					echo '<a href="' . esc_url( $this->download_url( $post->ID, $entry['value']['file'] ) ) . '">' . esc_html( $entry['value']['name'] ) . '</a> (' . esc_html( size_format( (int) $entry['value']['size'] ) ) . ')';
-				} else {
-					echo esc_html( $entry['value']['name'] ) . ' &mdash; ' . esc_html__( 'file missing', 'launch-interactive-forms' );
+			if ( 'file' === $entry['type'] && Uploads::records( $entry['value'] ) ) {
+				$links = array();
+				foreach ( Uploads::records( $entry['value'] ) as $record ) {
+					$name    = (string) ( $record['name'] ?? $record['file'] );
+					$links[] = $this->uploads->path( $record['file'] )
+						? '<a href="' . esc_url( $this->download_url( $post->ID, $record['file'] ) ) . '">' . esc_html( $name ) . '</a> (' . esc_html( size_format( (int) ( $record['size'] ?? 0 ) ) ) . ')'
+						: esc_html( $name ) . ' &mdash; ' . esc_html__( 'file missing', 'launch-interactive-forms' );
 				}
+				echo implode( '<br>', $links ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part is escaped above.
 			} else {
 				echo nl2br( esc_html( Notifications::entry_text( $entry ) ) );
 			}

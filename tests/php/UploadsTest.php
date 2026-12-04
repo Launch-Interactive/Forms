@@ -146,11 +146,11 @@ class UploadsTest extends LF_TestCase {
 
 	public function test_normalize_files_structure() {
 		$files = array(
-			'name'     => array( 'cv' => 'cv.pdf', 'multi' => array( 'a', 'b' ) ),
-			'type'     => array( 'cv' => 'application/pdf' ),
-			'tmp_name' => array( 'cv' => '/tmp/x' ),
-			'error'    => array( 'cv' => 0 ),
-			'size'     => array( 'cv' => 10 ),
+			'name'     => array( 'cv' => 'cv.pdf', 'multi' => array( 'a.pdf', 'b.pdf' ) ),
+			'type'     => array( 'cv' => 'application/pdf', 'multi' => array( 'application/pdf', 'application/pdf' ) ),
+			'tmp_name' => array( 'cv' => '/tmp/x', 'multi' => array( '/tmp/a', '/tmp/b' ) ),
+			'error'    => array( 'cv' => 0, 'multi' => array( 0, 0 ) ),
+			'size'     => array( 'cv' => 10, 'multi' => array( 1, 2 ) ),
 		);
 		$this->assertSame(
 			array(
@@ -161,9 +161,19 @@ class UploadsTest extends LF_TestCase {
 					'error'    => 0,
 					'size'     => 10,
 				),
+				'multi' => array(
+					array( 'name' => 'a.pdf', 'type' => 'application/pdf', 'tmp_name' => '/tmp/a', 'error' => 0, 'size' => 1 ),
+					array( 'name' => 'b.pdf', 'type' => 'application/pdf', 'tmp_name' => '/tmp/b', 'error' => 0, 'size' => 2 ),
+				),
 			),
 			Uploads::normalize_files( $files )
 		);
+		$this->assertCount( 2, Uploads::provided_list( Uploads::normalize_files( $files )['multi'] ) );
+		$this->assertCount( 1, Uploads::provided_list( Uploads::normalize_files( $files )['cv'] ) );
+		$this->assertSame( array(), Uploads::provided_list( array( array( 'name' => '', 'error' => UPLOAD_ERR_NO_FILE ) ) ) );
+		$this->assertSame( array( array( 'file' => 'a' ) ), Uploads::records( array( 'file' => 'a' ) ), 'A single-file entry.' );
+		$this->assertSame( array( array( 'file' => 'a' ), array( 'file' => 'b' ) ), Uploads::records( array( array( 'file' => 'a' ), array( 'file' => 'b' ), 'junk' ) ) );
+		$this->assertSame( array(), Uploads::records( 'not a file' ) );
 		$this->assertSame( array(), Uploads::normalize_files( null ) );
 		$this->assertFalse( Uploads::was_provided( array( 'name' => '', 'error' => UPLOAD_ERR_NO_FILE ) ) );
 	}

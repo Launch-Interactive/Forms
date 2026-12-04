@@ -4,7 +4,7 @@ Tags: form, contact form, form builder, mailchimp, turnstile
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.4.0
+Stable tag: 2.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,6 +24,7 @@ Launch Interactive Forms is a form builder for people who want forms that look l
 **Fields**
 
 * Text, email, website, phone, number, paragraph, dropdown (single or multiple), radio buttons, checkboxes, date, country, hidden, file upload and text/HTML content.
+* File uploads with drag and drop, one file or several per field, each checked for type and size.
 * A consent checkbox whose label can link to your terms, e.g. "I agree to the terms and conditions".
 * Side-by-side layouts: give fields a width (1/2, 1/3, 2/3, 1/4, 3/4). They stack automatically on small screens.
 * Conditional logic: show or hide fields based on other answers. It runs live in the browser and again on the server, so hidden fields are never validated or stored.
@@ -122,6 +123,10 @@ Yes. Forms submit normally when JavaScript isn't available, and conditional logi
 
 == Changelog ==
 
+= 2.5.0 =
+* New: file upload fields can take several files. Turn on "Allow several files" and set a maximum (up to 20). Every file is checked as before, all of them are attached to notification emails, and each has its own download link on the submission.
+* New: drag and drop. File inputs become a drop area with a "Select file to upload" button (styled like your theme's buttons), a list of the chosen files and a remove button for each; files that are the wrong type, too big or too many are refused with a short message. Without JavaScript, the plain file input still works.
+
 = 2.4.0 =
 * New: classes for custom styles. Labels get `lif-label`, text inputs, textareas and selects `lif-input`, checkboxes and radio buttons `lif-check`, their labels `lif-choice-label`, and the submit button `lif-button`.
 * Changed: the plugin's label and input rules now have no specificity, so your own CSS (e.g. `.lif-input { … }`) overrides them without `!important`. Theme rules for `label`, `legend` and inputs can now apply too.
@@ -209,6 +214,9 @@ Yes. Forms submit normally when JavaScript isn't available, and conditional logi
 * First release.
 
 == Upgrade Notice ==
+
+= 2.5.0 =
+File uploads: drag and drop, and several files per field.
 
 = 2.4.0 =
 Adds lif-label, lif-input and related classes for custom styles; the plugin's own field rules are now easy to override.

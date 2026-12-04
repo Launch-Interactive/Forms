@@ -35,7 +35,11 @@
 				}
 				value = el.value;
 			} else if ( el.type === 'file' ) {
-				value = el.files && el.files.length ? el.files[ 0 ].name : '';
+				var names = Array.prototype.map.call( el.files || [], function ( f ) {
+					return f.name;
+				} );
+				values[ name ] = multi ? names : names[ 0 ] || '';
+				return;
 			} else if ( el.tagName === 'SELECT' && el.multiple ) {
 				value = Array.prototype.filter
 					.call( el.options, function ( o ) {
@@ -359,6 +363,221 @@
 			} );
 	}
 
+	/* ---------------- file uploads: drop area and list of chosen files */
+
+	function text( key, fallback ) {
+		return ( config.i18n && config.i18n[ key ] ) || fallback;
+	}
+
+	function format( template ) {
+		var args = Array.prototype.slice.call( arguments, 1 );
+		var i = 0;
+		return String( template ).replace( /%(\d\$)?[sd]/g, function ( m, pos ) {
+			return String( pos ? args[ parseInt( pos, 10 ) - 1 ] : args[ i++ ] );
+		} );
+	}
+
+	function canSetFiles() {
+		try {
+			return typeof window.DataTransfer === 'function' && !! new window.DataTransfer().items;
+		} catch ( e ) {
+			return false;
+		}
+	}
+
+	/** Which of `incoming` to keep, given what's already chosen and the input's limits. */
+	function pickFiles( input, current, incoming ) {
+		var multiple = input.multiple;
+		var max = multiple ? parseInt( input.getAttribute( 'data-lif-max-files' ), 10 ) || 20 : 1;
+		var maxMb = parseFloat( input.getAttribute( 'data-lif-max-size' ) ) || 0;
+		var accept = ( input.getAttribute( 'accept' ) || '' )
+			.split( ',' )
+			.map( function ( a ) {
+				return a.trim().toLowerCase();
+			} )
+			.filter( Boolean );
+		var kept = multiple ? current.slice() : [];
+		var problems = [];
+		incoming.forEach( function ( file ) {
+			var ext = ( /\.[^.]+$/.exec( file.name.toLowerCase() ) || [ '' ] )[ 0 ];
+			if ( accept.length && accept.indexOf( ext ) === -1 ) {
+				problems.push( format( text( 'notAllowed', '%s isn\'t an allowed file type.' ), file.name ) );
+				return;
+			}
+			if ( maxMb && file.size > maxMb * 1024 * 1024 ) {
+				problems.push( format( text( 'tooBig', '%1$s is larger than %2$s MB.' ), file.name, maxMb ) );
+				return;
+			}
+			var duplicate = kept.some( function ( k ) {
+				return k.name === file.name && k.size === file.size && k.lastModified === file.lastModified;
+			} );
+			if ( duplicate ) {
+				return;
+			}
+			if ( ! multiple ) {
+				kept = [ file ];
+				return;
+			}
+			if ( kept.length >= max ) {
+				if ( problems.indexOf( format( text( 'tooMany', 'You can upload up to %d files.' ), max ) ) === -1 ) {
+					problems.push( format( text( 'tooMany', 'You can upload up to %d files.' ), max ) );
+				}
+				return;
+			}
+			kept.push( file );
+		} );
+		return { files: kept, problems: problems };
+	}
+
+	function sizeLabel( bytes ) {
+		return bytes >= 1048576 ? ( bytes / 1048576 ).toFixed( 1 ) + ' MB' : Math.max( 1, Math.round( bytes / 1024 ) ) + ' KB';
+	}
+
+	function enhanceFileInput( input ) {
+		if ( input.__lifDrop ) {
+			return;
+		}
+		input.__lifDrop = true;
+		var zone = document.createElement( 'div' );
+		zone.className = 'lif-dropzone';
+		input.parentNode.insertBefore( zone, input );
+		zone.appendChild( input );
+
+		// A button in place of the browser's file input, which stays (hidden) to be submitted.
+		// It's announced with the field's label: "Documents, Select files to upload".
+		var button = document.createElement( 'button' );
+		button.type = 'button';
+		button.id = input.id + '-select';
+		button.className = 'wp-element-button lif-dropzone__button';
+		button.textContent = input.multiple ? text( 'selectFiles', 'Select files to upload' ) : text( 'selectFile', 'Select file to upload' );
+		var label = input.form.querySelector( 'label[for="' + input.id + '"]' );
+		if ( label ) {
+			label.id = label.id || input.id + '-label';
+			button.setAttribute( 'aria-labelledby', label.id + ' ' + button.id );
+		}
+		if ( input.getAttribute( 'aria-describedby' ) ) {
+			button.setAttribute( 'aria-describedby', input.getAttribute( 'aria-describedby' ) );
+		}
+		button.addEventListener( 'click', function () {
+			input.click();
+		} );
+		input.classList.add( 'lif-input--hidden' );
+		input.setAttribute( 'tabindex', '-1' );
+		input.setAttribute( 'aria-hidden', 'true' ); // The button stands in for it.
+		input.addEventListener( 'invalid', function () {
+			button.focus(); // A required field left empty: take the visitor to the button.
+		} );
+		zone.insertBefore( button, input );
+
+		var hint = document.createElement( 'p' );
+		hint.className = 'lif-dropzone__hint';
+		hint.textContent = input.multiple ? text( 'dropFiles', 'Or drag files here.' ) : text( 'dropFile', 'Or drag a file here.' );
+		zone.appendChild( hint );
+		var list = document.createElement( 'ul' );
+		list.className = 'lif-files';
+		zone.appendChild( list );
+		var status = document.createElement( 'p' );
+		status.className = 'lif-dropzone__status';
+		status.setAttribute( 'role', 'status' );
+		zone.appendChild( status );
+
+		var chosen = [];
+		var ours = false;
+
+		function setFiles( files ) {
+			var transfer = new window.DataTransfer();
+			files.forEach( function ( f ) {
+				transfer.items.add( f );
+			} );
+			ours = true;
+			input.files = transfer.files;
+			chosen = files.slice();
+			render();
+			input.dispatchEvent( new window.Event( 'change', { bubbles: true } ) );
+			ours = false;
+		}
+
+		function add( incoming ) {
+			var result = pickFiles( input, chosen, incoming );
+			status.textContent = result.problems.join( ' ' );
+			setFiles( result.files );
+		}
+
+		function render() {
+			list.textContent = '';
+			chosen.forEach( function ( file, index ) {
+				var item = document.createElement( 'li' );
+				item.className = 'lif-file';
+				var name = document.createElement( 'span' );
+				name.className = 'lif-file__name';
+				name.textContent = file.name;
+				var size = document.createElement( 'span' );
+				size.className = 'lif-file__size';
+				size.textContent = ' (' + sizeLabel( file.size ) + ') ';
+				var remove = document.createElement( 'button' );
+				remove.type = 'button';
+				remove.className = 'lif-file__remove';
+				remove.textContent = '×';
+				remove.setAttribute( 'aria-label', format( text( 'remove', 'Remove %s' ), file.name ) );
+				remove.addEventListener( 'click', function () {
+					status.textContent = '';
+					setFiles(
+						chosen.filter( function ( f, i ) {
+							return i !== index;
+						} )
+					);
+					button.focus();
+				} );
+				item.appendChild( name );
+				item.appendChild( size );
+				item.appendChild( remove );
+				list.appendChild( item );
+			} );
+		}
+
+		// Files picked with the browser's own button: check them, and for a field that takes
+		// several files, add them to the ones already chosen rather than replacing them.
+		input.addEventListener( 'change', function () {
+			if ( ours ) {
+				return;
+			}
+			var picked = Array.prototype.slice.call( input.files || [] );
+			add( picked );
+		} );
+
+		[ 'dragenter', 'dragover' ].forEach( function ( type ) {
+			zone.addEventListener( type, function ( event ) {
+				if ( event.dataTransfer && Array.prototype.indexOf.call( event.dataTransfer.types || [], 'Files' ) !== -1 ) {
+					event.preventDefault();
+					event.dataTransfer.dropEffect = input.disabled ? 'none' : 'copy';
+					zone.classList.add( 'is-dragover' );
+				}
+			} );
+		} );
+		zone.addEventListener( 'dragleave', function ( event ) {
+			if ( ! zone.contains( event.relatedTarget ) ) {
+				zone.classList.remove( 'is-dragover' );
+			}
+		} );
+		zone.addEventListener( 'drop', function ( event ) {
+			zone.classList.remove( 'is-dragover' );
+			if ( ! event.dataTransfer || ! event.dataTransfer.files || input.disabled ) {
+				return;
+			}
+			event.preventDefault();
+			add( Array.prototype.slice.call( event.dataTransfer.files ) );
+		} );
+
+		// After a successful submission the form is reset: empty the list too.
+		input.form.addEventListener( 'reset', function () {
+			window.setTimeout( function () {
+				chosen = [];
+				status.textContent = '';
+				render();
+			}, 0 );
+		} );
+	}
+
 	function init( root ) {
 		trackSent( root );
 		Array.prototype.forEach.call( ( root || document ).querySelectorAll( 'form.lif-form' ), function ( form ) {
@@ -366,6 +585,9 @@
 				return;
 			}
 			form.__liforms = true;
+			if ( canSetFiles() ) {
+				Array.prototype.forEach.call( form.querySelectorAll( 'input[type=file]' ), enhanceFileInput );
+			}
 			applyConditions( form );
 			form.addEventListener( 'input', function () {
 				applyConditions( form );
@@ -383,6 +605,7 @@
 	window.liforms.init = init;
 	window.liforms.applyConditions = applyConditions;
 	window.liforms.collectValues = collectValues;
+	window.liforms.pickFiles = pickFiles;
 	window.liforms.navigate = function ( url ) {
 		window.location.assign( url );
 	};

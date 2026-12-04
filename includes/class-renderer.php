@@ -267,8 +267,11 @@ class Renderer {
 		$desc_html   = '';
 		$description = $field['description'];
 		if ( 'file' === $type ) {
-			/* translators: 1: allowed extensions, 2: max size in MB. */
-			$hint        = sprintf( __( 'Allowed: %1$s. Max %2$s MB.', 'launch-interactive-forms' ), implode( ', ', $field['allowed_types'] ), self::format_number( $field['max_size'] ) );
+			$hint = ! empty( $field['multiple'] )
+				/* translators: 1: maximum number of files, 2: allowed extensions, 3: max size in MB. */
+				? sprintf( __( 'Up to %1$d files. Allowed: %2$s. Max %3$s MB each.', 'launch-interactive-forms' ), (int) $field['max_files'], implode( ', ', $field['allowed_types'] ), self::format_number( $field['max_size'] ) )
+				/* translators: 1: allowed extensions, 2: max size in MB. */
+				: sprintf( __( 'Allowed: %1$s. Max %2$s MB.', 'launch-interactive-forms' ), implode( ', ', $field['allowed_types'] ), self::format_number( $field['max_size'] ) );
 			$description = trim( $description . ' ' . $hint );
 		}
 		if ( '' !== $description ) {
@@ -391,7 +394,14 @@ class Renderer {
 				$input['accept'] = implode( ',', array_map( static function ( $ext ) {
 					return '.' . $ext;
 				}, $field['allowed_types'] ) );
-				$control         = '<input' . self::attrs( $input ) . '>';
+				// For the drop area script: the limits the server checks, so it can say so first.
+				$input['data-lif-max-size'] = self::format_number( $field['max_size'] );
+				if ( ! empty( $field['multiple'] ) ) {
+					$input['name']               = $name . '[]';
+					$input['multiple']           = true;
+					$input['data-lif-max-files'] = (int) $field['max_files'];
+				}
+				$control = '<input' . self::attrs( $input ) . '>';
 				break;
 
 			default:
