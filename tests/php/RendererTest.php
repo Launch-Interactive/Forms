@@ -67,6 +67,8 @@ class RendererTest extends LF_TestCase {
 			$this->assertStringContainsString( ':where(.' . $class . ')', $css, $class );
 		}
 		$this->assertStringNotContainsString( '.lif-form input', $css, 'No high-specificity element rules left.' );
+		$this->assertStringContainsString( "\n.lif-dropzone {", $css, 'The drop area keeps a class\'s specificity, so * { padding: 0 } resets lose.' );
+		$this->assertStringNotContainsString( ':where(.lif-dropzone', $css );
 	}
 
 	public function test_fields_sit_directly_in_the_form_and_carry_their_width() {

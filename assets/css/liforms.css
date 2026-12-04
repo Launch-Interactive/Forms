@@ -56,17 +56,24 @@
 .lif-form .lif-error {
 	color: var(--lif-error-color, #b32d2e);
 }
-:where(.lif-dropzone) {
+/* Drop area: plain class rules, so theme resets like * { padding: 0 } don't flatten it. */
+.lif-dropzone {
 	padding: 2em;
 	border: 2px dashed;
 }
-:where(.lif-dropzone.is-dragover) {
+.lif-dropzone.is-dragover {
 	border-style: solid;
 }
-:where(.lif-dropzone__hint, .lif-dropzone__status, .lif-files) {
+.lif-dropzone__hint,
+.lif-dropzone__status,
+.lif-files {
 	margin: 0.5em 0 0;
 	padding: 0;
 	list-style: none;
+}
+.lif-dropzone__status:empty,
+.lif-files:empty {
+	margin: 0;
 }
 .lif-form .lif-input--hidden {
 	position: absolute;
