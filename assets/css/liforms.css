@@ -56,10 +56,11 @@
 .lif-form .lif-error {
 	color: var(--lif-error-color, #b32d2e);
 }
-/* Drop area: plain class rules, so theme resets like * { padding: 0 } don't flatten it. */
+/* Drop area: class rules, so resets like * { padding: 0 } lose. */
 .lif-dropzone {
 	padding: 2em;
 	border: 2px dashed;
+	text-align: center;
 }
 .lif-dropzone.is-dragover {
 	border-style: solid;

@@ -4,7 +4,7 @@ Tags: form, contact form, form builder, mailchimp, turnstile
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.5.1
+Stable tag: 2.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -123,6 +123,9 @@ Yes. Forms submit normally when JavaScript isn't available, and conditional logi
 
 == Changelog ==
 
+= 2.5.2 =
+* Changed: the file drop area's button, hint and file list are centred.
+
 = 2.5.1 =
 * Fixed: the file drop area lost its padding on themes with a reset such as `* { padding: 0 }`.
 * Fixed: sites that cache scripts (e.g. behind Cloudflare) kept the 2.5.0 front-end script from before the "Select file to upload" button; the new version number makes browsers fetch the current files.
@@ -218,6 +221,9 @@ Yes. Forms submit normally when JavaScript isn't available, and conditional logi
 * First release.
 
 == Upgrade Notice ==
+
+= 2.5.2 =
+Centres the contents of the file drop area.
 
 = 2.5.1 =
 Fixes the file drop area's spacing on some themes, and makes cached sites load the current upload button.
