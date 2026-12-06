@@ -1,0 +1,79 @@
+# Publish a release to WordPress.org when a version tag is pushed:
+#
+#   git tag 2.5.3 && git push origin 2.5.3
+#
+# The tag must match the Version header, LIFORMS_VERSION and readme.txt's Stable tag, and the
+# tests must pass, before anything is sent to WordPress.org. Files marked export-ignore in
+# .gitattributes are left out, so WordPress.org gets the same files as `git archive`.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   SVN_USERNAME  launchinteractive
+#   SVN_PASSWORD  the SVN password from profiles.wordpress.org → Account & Security
+name: Deploy to WordPress.org
+
+on:
+  push:
+    tags:
+      - '*.*.*'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check version and run tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag matches the plugin's version numbers
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          header=$(grep -m1 -E '^[[:space:]]*\*[[:space:]]*Version:' launch-interactive-forms.php | awk '{print $NF}')
+          constant=$(grep -oE "LIFORMS_VERSION', '[^']+'" launch-interactive-forms.php | sed -E "s/.*'([^']+)'$/\1/")
+          stable=$(grep -m1 -E '^Stable tag:' readme.txt | awk '{print $NF}')
+          echo "tag=$tag header=$header LIFORMS_VERSION=$constant stable=$stable"
+          if [ "$tag" != "$header" ] || [ "$tag" != "$constant" ] || [ "$tag" != "$stable" ]; then
+            echo "::error::Tag $tag doesn't match the Version header ($header), LIFORMS_VERSION ($constant) and Stable tag ($stable)."
+            exit 1
+          fi
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, sqlite3
+          tools: composer
+
+      - name: PHP dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: WordPress test environment
+        run: composer install-wp-tests
+
+      - name: PHP tests
+        run: vendor/bin/phpunit
+
+      - name: Coding standards (security rules)
+        run: vendor/bin/phpcs -q
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: JavaScript tests
+        run: npm ci && npm test
+
+  deploy:
+    name: Deploy to WordPress.org
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy
+        uses: 10up/action-wordpress-plugin-deploy@stable
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: launch-interactive-forms

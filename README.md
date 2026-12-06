@@ -150,3 +150,16 @@ npm install && npm test     # JS tests (conditional logic, builder helpers, fron
 bin/dev-site.sh             # a local WordPress site in .dev-site/ with a sample form (after install-wp-tests)
 php -S localhost:8890 -t .dev-site   # then open http://localhost:8890/?dev_login=index.php
 ```
+
+## Releasing
+
+Releases go to WordPress.org from GitHub (`.github/workflows/deploy.yml`, using [10up/action-wordpress-plugin-deploy](https://github.com/10up/action-wordpress-plugin-deploy)):
+
+1. Bump the version in three places: the `Version:` header and `LIFORMS_VERSION` in `launch-interactive-forms.php`, and `Stable tag:` in `readme.txt` (plus the changelog and upgrade notice).
+2. Commit, push, then tag and push the tag:
+   ```bash
+   git tag 2.5.3 && git push origin 2.5.3
+   ```
+3. The workflow checks that the tag matches all three version numbers, runs the PHP and JS tests and phpcs, and only then copies the files (minus everything `.gitattributes` marks `export-ignore`) into SVN `trunk/` and `tags/<version>`.
+
+It needs two repository secrets, under Settings → Secrets and variables → Actions: `SVN_USERNAME` (`launchinteractive`) and `SVN_PASSWORD` (the SVN password from profiles.wordpress.org → Account & Security). Plugin icons, banners and screenshots can go in a `.wordpress-org/` folder, which the action copies to SVN `assets/`.
