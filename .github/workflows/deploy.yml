@@ -24,7 +24,7 @@ jobs:
     name: Check version and run tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Tag matches the plugin's version numbers
         run: |
@@ -40,7 +40,7 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.5' # Matches composer.lock (built on 8.5; some dev packages need 8.4+).
           extensions: pdo_sqlite, sqlite3
           tools: composer
 
@@ -56,7 +56,7 @@ jobs:
       - name: Coding standards (security rules)
         run: vendor/bin/phpcs -q
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
@@ -69,7 +69,7 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Deploy
         uses: 10up/action-wordpress-plugin-deploy@stable
