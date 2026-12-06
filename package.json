@@ -5,7 +5,7 @@
   "description": "JavaScript tests for the Launch Interactive Forms WordPress plugin.",
   "license": "GPL-2.0-or-later",
   "scripts": {
-    "test": "node --test tests/js/"
+    "test": "node --test tests/js/*.test.js"
   },
   "devDependencies": {
     "jsdom": "^26.1.0"
