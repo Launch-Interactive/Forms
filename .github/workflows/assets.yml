@@ -1,0 +1,32 @@
+# Update the WordPress.org plugin page's icon, banner and screenshots (.wordpress-org/) without a
+# release, when they change on main. Edit the sources in bin/plugin-assets/ and re-render first.
+#
+# The action also copies readme.txt to the released version, so only change these images while
+# main's readme.txt still describes the released version (bump Stable tag only when tagging).
+# Uses the same SVN_USERNAME / SVN_PASSWORD secrets as deploy.yml.
+name: Update WordPress.org assets
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.wordpress-org/**'
+
+permissions:
+  contents: read
+
+jobs:
+  assets:
+    name: Update plugin page images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Update assets
+        uses: 10up/action-wordpress-plugin-asset-update@stable
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: launch-interactive-forms
+          IGNORE_OTHER_FILES: true
